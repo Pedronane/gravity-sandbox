@@ -2,7 +2,7 @@ import pygame
 from pygame.math import Vector2
 from body import Body
 
-WIDTH, HEIGHT = 1000, 700
+WIDTH, HEIGHT = 1920, 1080
 G = 1000
 FPS = 60
 BG = (8, 8, 16)
@@ -14,8 +14,20 @@ def main():
     clock = pygame.time.Clock()
     font = pygame.font.SysFont("monospace", 16)
 
-    sun = Body(mass=10000, pos=(500, 350), vel=(0, 0), radius=20, color=(255,220,50))
-    body = Body(mass=1, pos=(300, 350), vel=(0, -223), radius=8,  color=(120,200,255))
+    cx, cy = WIDTH // 2, HEIGHT // 2
+    bodies = [
+        Body(mass=10000,  pos=(cx,      cy), vel=(0,     0), radius=20, color=(255, 220,  50)),  # Sole
+        Body(mass=0.0017, pos=(cx-6,    cy), vel=(0, -1291), radius=2,  color=(169, 169, 169)),  # Mercurio
+        Body(mass=0.024,  pos=(cx-11,   cy), vel=(0,  -954), radius=4,  color=(230, 200, 100)),  # Venere
+        Body(mass=0.030,  pos=(cx-15,   cy), vel=(0,  -816), radius=4,  color=( 70, 130, 180)),  # Terra
+        Body(mass=0.0032, pos=(cx-23,   cy), vel=(0,  -659), radius=3,  color=(188,  74,  60)),  # Marte
+        Body(mass=9.54,   pos=(cx-78,   cy), vel=(0,  -358), radius=10, color=(200, 150, 100)),  # Giove
+        Body(mass=2.86,   pos=(cx-143,  cy), vel=(0,  -264), radius=8,  color=(210, 180, 140)),  # Saturno
+        Body(mass=0.44,   pos=(cx-288,  cy), vel=(0,  -186), radius=6,  color=(130, 220, 220)),  # Urano
+        Body(mass=0.51,   pos=(cx-451,  cy), vel=(0,  -149), radius=6,  color=( 63,  84, 186)),  # Nettuno
+    ]
+
+    n = len(bodies)
 
     running = True
     while running:
@@ -27,12 +39,19 @@ def main():
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 running = False
 
-        a = body.acc(sun, G)
-        body.step_euler(a, dt)
+        accs = [Vector2(0,0) for _ in bodies]
+
+        for i in range(n):
+            for j in range(i+1,n):
+                accs[j] += bodies[j].acc(bodies[i], G)
+                accs[i] -= bodies[i].acc(bodies[j], G)
 
         screen.fill(BG)
-        body.draw(screen)
-        sun.draw(screen)
+
+        for body, acc in zip(bodies, accs):     
+            body.step_euler(acc, dt)
+            body.draw(screen)
+
 
         hud = f"{clock.get_fps():5.1f} FPS   pos=({body.pos.x:6.1f},{body.pos.y:6.1f})   vel={body.vel.length():5.1f} px/s"
         screen.blit(font.render(hud, True, (120, 120, 140)), (10, 10))
