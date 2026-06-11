@@ -15,3 +15,12 @@ class Body:
 
     def draw(self, screen):
         pygame.draw.circle(screen, self.color, self.pos, self.radius)
+
+    def acc(self, body, G):
+        vector = body.pos - self.pos
+        distance = vector.length() 
+        if distance < 1:
+            return Vector2(0,0)
+        versor = vector.normalize()
+        a = G*(body.mass / distance**2)*versor
+        return a
