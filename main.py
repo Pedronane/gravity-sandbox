@@ -27,7 +27,29 @@ def main():
         Body(mass=0.51,   pos=(cx-451,  cy), vel=(0,  -149), radius=6,  color=( 63,  84, 186)),  # Nettuno
     ]
 
-    n = len(bodies)
+    def compute_accs(bodies):
+        n = len(bodies)
+        accs = [Vector2(0, 0) for _ in bodies]
+
+        for i in range(n):
+            for j in range(i + 1, n):
+                accs[i] += bodies[i].acc_towards(bodies[j], G)
+                accs[j] += bodies[j].acc_towards(bodies[i], G)
+        return accs
+
+    def total_energy(bodies):
+        K = sum(0.5 * b.mass * b.vel.length_squared() for b in bodies)
+        U = 0.0
+        n = len(bodies)
+        for i in range(n):
+            for j in range(i + 1, n):
+                r = (bodies[j].pos - bodies[i].pos).length()
+                if r > 0:
+                    U -= G * bodies[i].mass * bodies[j].mass / r
+        return K + U
+
+    for body, a in zip(bodies, compute_accs(bodies)):
+        body.acc = a
 
     running = True
     while running:
@@ -39,21 +61,19 @@ def main():
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 running = False
 
-        accs = [Vector2(0,0) for _ in bodies]
+        for body in bodies:
+            body.verlet_pos(dt)
 
-        for i in range(n):
-            for j in range(i+1,n):
-                accs[j] += bodies[j].acc(bodies[i], G)
-                accs[i] -= bodies[i].acc(bodies[j], G)
+        new_accs = compute_accs(bodies)
 
         screen.fill(BG)
 
-        for body, acc in zip(bodies, accs):     
-            body.step_euler(acc, dt)
+        for body, a in zip(bodies, new_accs):     
+            body.verlet_vel(a, dt)
             body.draw(screen)
 
 
-        hud = f"{clock.get_fps():5.1f} FPS   pos=({body.pos.x:6.1f},{body.pos.y:6.1f})   vel={body.vel.length():5.1f} px/s"
+        hud = f"{clock.get_fps():5.1f} FPS   E={total_energy(bodies):+.3e}"
         screen.blit(font.render(hud, True, (120, 120, 140)), (10, 10))
 
         pygame.display.flip()
